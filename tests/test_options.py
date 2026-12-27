@@ -1142,6 +1142,41 @@ def test_missing_envvar_sequence(runner, envvar, expected):
     assert f"Error: Missing option {expected}." in result.output
 
 
+def test_missing_envvar_auto_prefix(runner):
+    """The error hint uses the env var derived from ``auto_envvar_prefix``.
+
+    See https://github.com/pallets/click/issues/3914.
+    """
+    cli = click.Command(
+        "cli",
+        params=[click.Option(["--foo"], type=int, show_envvar=True, required=True)],
+        context_settings={"auto_envvar_prefix": "myapp"},
+    )
+    result = runner.invoke(cli)
+    assert result.exit_code == 2
+    assert "Error: Missing option '--foo' (env var: 'MYAPP_FOO')." in result.output
+
+    # An invalid value produces the same hint via BadParameter.
+    result = runner.invoke(cli, ["--foo", "not-an-int"])
+    assert result.exit_code == 2
+    assert "(env var: 'MYAPP_FOO')" in result.output
+
+    # ``allow_from_autoenv=False`` opts out of the derived name.
+    cli = click.Command(
+        "cli",
+        params=[
+            click.Option(
+                ["--foo"], show_envvar=True, required=True, allow_from_autoenv=False
+            )
+        ],
+        context_settings={"auto_envvar_prefix": "myapp"},
+    )
+    result = runner.invoke(cli)
+    assert result.exit_code == 2
+    assert "Error: Missing option '--foo'." in result.output
+    assert "env var" not in result.output
+
+
 def test_case_insensitive_choice(runner):
     @click.command()
     @click.option("--foo", type=click.Choice(["Orange", "Apple"], case_sensitive=False))

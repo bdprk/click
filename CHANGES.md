@@ -15,6 +15,10 @@ Unreleased
     name and its arguments are in `Context.args`.
   - Better error messages when parsing fails.
 
+- When an option sets `show_envvar=True`, error messages include the environment
+  variable derived from `auto_envvar_prefix` when no explicit `envvar` is set,
+  matching the help output. {issue}`3914`
+
 - An option name used by two options, such as `--dark`, raises a `TypeError`
   when parsing instead of showing a warning. This includes a boolean flag whose
   on name is the off name of another, such as `--dark/--light` and
